@@ -34,6 +34,7 @@ class PopupService : Service()
             intent: Intent?
 
         ) {
+            //функция запускающая попап при подключении устройства
             if(intent?.action == BluetoothDevice.ACTION_ACL_CONNECTED)
             {
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
@@ -51,11 +52,12 @@ class PopupService : Service()
                 }
 
                 val level = getBatteryLevel(device)
-                val batteryText = if (level >= 0) "Battery $level%" else "Connected"
+                val batteryText = if (level >= 0) "Battery: $level%" else "Connected"
 
                 popupOverlay.show(title, batteryText)
             }
 
+            //при отключении
             else if(intent?.action == BluetoothDevice.ACTION_ACL_DISCONNECTED)
             {
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
@@ -64,26 +66,19 @@ class PopupService : Service()
                 popupOverlay.hide()
             }
 
+            //при изменении заряда батареи без перерисовывания карточки :Ъ
             else if (intent?.action == "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED")
             {
-                val device = IntentCompat.getParcelableExtra(
-                    intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
-                )
+                if (!popupOverlay.isShowing()) return
                 val level = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
-
-                if (level >= 0) {
-                    val title = if (device?.name?.contains("JBL", ignoreCase = true) == true) {
-                        Log.d("POPUP_SERVICE", "Brand detected: JBL (${device?.name})")
-                        "Brand detected: JBL (${device?.name})"
-                    } else {
-                        Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
-                        "*Random kid:* (${device?.name})"
-                    }
-                    popupOverlay.show(title, "Battery: $level%")
+                if (level >= 0)
+                {
+                    popupOverlay.updateBattery("Battery: $level%")
                 }
             }
         }
     }
+
 
     override fun onCreate()
     {

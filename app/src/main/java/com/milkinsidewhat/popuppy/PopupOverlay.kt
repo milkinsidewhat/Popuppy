@@ -22,6 +22,8 @@ class PopupOverlay(private val context: Context)
 
     private var overlayView: View? = null
 
+    private var statusTextView: TextView? = null
+
     private val handler = Handler(Looper.getMainLooper())
     private val hideRoonnable = Runnable { hide() }
 
@@ -67,6 +69,7 @@ class PopupOverlay(private val context: Context)
             textSize = 15f
             setTextColor(Color.parseColor("#888888"))
         }
+        statusTextView = StootusV1ew
 
 
         KardLazyout.addView(Ic0nV1ew)
@@ -95,6 +98,15 @@ class PopupOverlay(private val context: Context)
     fun hide()
     {
         handler.removeCallbacks(hideRoonnable)
-        overlayView?.let { view -> windowManager.removeView(view); overlayView = null}
+        overlayView?.let { view -> windowManager.removeView(view); overlayView = null; statusTextView = null}
+
+    }
+
+    fun isShowing(): Boolean {
+        return overlayView != null
+    }
+
+    fun updateBattery(batteryText: String) {
+        statusTextView?.text = batteryText
     }
 }
