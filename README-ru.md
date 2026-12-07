@@ -32,8 +32,8 @@
   
 ### Текущее состояние (v0.1.0-alpha)
 
-<img width="360" height="480" alt="popup_image_alpha" src="https://github.com/user-attachments/assets/27b52a49-b8e4-4055-b356-7826a359825e" />
+Кастомная картинка: <img width="360" height="480" alt="popup_image_alpha" src="https://github.com/user-attachments/assets/cc75758a-6bb4-4c56-92cb-7d2f117ba78d" />
 
-<img width="360" height="480" alt="popup_gif_alpha" src="https://github.com/user-attachments/assets/e2ad1ad9-4144-49e0-aff5-f0cd40c905a2" />
+Кастомная гифка: <img width="360" height="480" alt="popup_gif_alpha" src="https://github.com/user-attachments/assets/d4d8f566-7dc5-471d-b472-223a3f4b8f18" />
 
 </div>
