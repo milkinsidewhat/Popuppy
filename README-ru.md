@@ -30,7 +30,7 @@
 
 <div align="center"> 
   
-### Текущее состояние (v0.1.0-alpha)
+### **Текущее состояние** (v0.1.0-alpha)
 
 <img width="360" height="480" alt="popup_image_alpha" src="https://github.com/user-attachments/assets/cc75758a-6bb4-4c56-92cb-7d2f117ba78d" />
 
