@@ -43,12 +43,20 @@ class PopupService : Service()
 
                 val title = if (device?.name?.contains("JBL", ignoreCase = true) == true)
                 {
-                    Log.d("POPUP_SERVICE", "Brand detected: JBL (${device?.name})")
-                    "Brand detected: JBL (${device?.name})"
-                } else
+                    Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
+                    "${device?.name}"
+                }
+
+                else if (device?.name?.contains("Sony", ignoreCase = true) == true)
+                {
+                    Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
+                    "${device?.name}"
+                }
+
+                else
                 {
                     Log.d("POPUP_SERVICE","*Random kid:* ${device?.name}")
-                    "*Random kid:* (${device?.name})"
+                    "Unknown brand: (${device?.name})"
                 }
 
                 val level = getBatteryLevel(device)

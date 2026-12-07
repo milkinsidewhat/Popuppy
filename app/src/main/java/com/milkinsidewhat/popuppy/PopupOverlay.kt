@@ -1,7 +1,9 @@
 package com.milkinsidewhat.popuppy
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -14,19 +16,25 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.Typeface
+import android.graphics.drawable.AnimatedImageDrawable
+import android.os.Build
 import android.provider.Settings
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.net.Uri
+
 
 class PopupOverlay(private val context: Context)
 {
     private var windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-
     private var overlayView: View? = null
-
     private var statusTextView: TextView? = null
 
+    private var isHiding = false
     private val handler = Handler(Looper.getMainLooper())
     private val hideRoonnable = Runnable { hide() }
 
+    @SuppressLint("ThreadConstraint")
     fun show(deviceName: String, batteryText: String = "Connected")
     {
         if(!Settings.canDrawOverlays(context))
@@ -36,8 +44,11 @@ class PopupOverlay(private val context: Context)
 
         if(overlayView != null)
         {
-            hide()
+            removeImmediately()
         }
+
+        val savedUriString = context.getSharedPreferences("popuppy_prefs",
+            Context.MODE_PRIVATE).getString("custom_image_uri", null)
 
         val KardLazyout = LinearLayout(context).apply{
             orientation = LinearLayout.VERTICAL
@@ -51,9 +62,45 @@ class PopupOverlay(private val context: Context)
         }
 
         val Ic0nV1ew = ImageView(context).apply{
-            setImageResource(R.drawable.ic_headphones)
-            setColorFilter(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(160, 160)
+            //setImageResource(R.drawable.ic_headphones)
+            //setColorFilter(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(220, 220)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            var customLoaded = false
+            if(savedUriString != null)
+            {
+                try
+                {
+                    val uri = Uri.parse(savedUriString)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+                    {
+                        val source = ImageDecoder.createSource(context.contentResolver, uri)
+                        val drawable = ImageDecoder.decodeDrawable(source)
+                        setImageDrawable(drawable)
+                        if (drawable is AnimatedImageDrawable)
+                        {
+                            drawable.start()
+                        }
+
+                    }
+                    else
+                    {
+                        setImageURI(uri)
+                    }
+
+                    customLoaded = true
+                }
+                catch (e: Exception)
+                {
+                    customLoaded = false
+                }
+            }
+
+            if(!customLoaded)
+            {
+                setImageResource(R.drawable.ic_headphones)
+                setColorFilter(Color.WHITE)
+            }
         }
 
         val T1tleView = TextView(context).apply{
@@ -71,42 +118,93 @@ class PopupOverlay(private val context: Context)
         }
         statusTextView = StootusV1ew
 
-
         KardLazyout.addView(Ic0nV1ew)
         KardLazyout.addView(T1tleView)
         KardLazyout.addView(StootusV1ew)
 
         val KardWidth = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
 
+        val rootContainer = FrameLayout(context).apply {
+            setPadding(0, 40, 0, 100)
+            clipToPadding = false
+        }
+
+        KardLazyout.translationY = 120f
+        KardLazyout.alpha = 0f
+
+        rootContainer.addView(
+            KardLazyout,
+            FrameLayout.LayoutParams(
+                KardWidth,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL
+            )
+        )
+
         val params = WindowManager.LayoutParams(
-            KardWidth,
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         )
-        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-        params.y = 100
 
-        overlayView = KardLazyout
+        params.gravity = Gravity.BOTTOM
 
+        overlayView = rootContainer
         windowManager.addView(overlayView, params)
+
+        KardLazyout.animate()
+            .translationY(0f)
+            .alpha(1f)
+            .setDuration(300)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
 
         handler.postDelayed(hideRoonnable, 6000)
     }
 
-    fun hide()
-    {
+    fun hide() {
         handler.removeCallbacks(hideRoonnable)
-        overlayView?.let { view -> windowManager.removeView(view); overlayView = null; statusTextView = null}
+        val root = overlayView as? FrameLayout ?: return
+        if (isHiding) return
+        isHiding = true
 
+        val card = root.getChildAt(0)
+        if (card != null) {
+            card.animate()
+                .translationY(120f)
+                .alpha(0f)
+                .setDuration(250)
+                .withEndAction {
+                    if (overlayView === root) {
+                        windowManager.removeView(root)
+                        overlayView = null
+                        statusTextView = null
+                    }
+                    isHiding = false
+                }
+                .start()
+        } else {
+            removeImmediately()
+        }
     }
-
     fun isShowing(): Boolean {
         return overlayView != null
     }
 
     fun updateBattery(batteryText: String) {
         statusTextView?.text = batteryText
+    }
+
+    private fun removeImmediately()
+    {
+        handler.removeCallbacks(hideRoonnable)
+        overlayView?.let { view ->
+            windowManager.removeView(view)
+            overlayView = null
+            statusTextView = null
+        }
+        isHiding = false
     }
 }

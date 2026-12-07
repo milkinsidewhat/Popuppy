@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.milkinsidewhat.popuppy.ui.theme.PopuppyTheme
+import kotlin.contracts.contract
 
 
 class MainActivity : ComponentActivity() {
@@ -65,12 +69,35 @@ class MainActivity : ComponentActivity() {
 fun Greeting(name: String, modifier: Modifier = Modifier)
     {
 
+        val context = LocalContext.current
+
+        val prefs = remember { context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE) }
+
         val permissssssionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
             onResult = { isGranted -> }
         )
 
-        val context = LocalContext.current
+
+        val imagePickerLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument(),
+
+            onResult = { uri -> if (uri != null) {
+                try {
+                    val addPic: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    context.contentResolver.takePersistableUriPermission(uri, addPic)
+                } catch (e: Exception) {}
+
+                prefs.edit().putString("custom_image_uri", uri.toString()).apply()
+
+                }
+            }
+        )
+
+
+
+
+
 
         Column(modifier = modifier)
         {
@@ -109,6 +136,18 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 },
                 enabled = true
             ) { Text("Give Bluetooth Permission") }
+
+            Button(
+                onClick = {
+                    imagePickerLauncher.launch(arrayOf("image/*"))
+                }
+            ) {Text("Choose Custom Image / GIF")}
+
+            Button(
+                onClick = {
+                    prefs.edit().remove("custom_image_uri").apply()
+                }
+            ) {Text("Reset Icon to Default")}
 
             Button(
                 onClick = {
@@ -164,6 +203,8 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                     }
                 }
             ) { Text("Start Foreground Service") }
+
+            Text(text="v0.1.0-αlpha")
         }
     }
 
