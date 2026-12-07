@@ -32,6 +32,6 @@
   
 ### Текущее состояние (v0.1 WIP)
 
-<img width="576" height="639" alt="WIP v0.1" src="https://github.com/user-attachments/assets/352b62c9-ca74-42b5-a101-c8c341d1656e" />
+<img width="360" height="540" alt="popup_demo" src="https://github.com/user-attachments/assets/1a79fb91-cb1e-44e7-b7b5-6f1265e815cc" />
 
 </div>
