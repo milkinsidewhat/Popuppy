@@ -126,7 +126,9 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         mutableStateOf(0)
     }
 
-    var lastTapTime: Int = 0
+    var lastTapTime by remember {
+        mutableStateOf(0L)
+    }
 
     var customUri by remember {
         mutableStateOf(prefs.getString("custom_image_uri", null))
@@ -352,7 +354,14 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null )
             {
-                tapCount++
+                val currentTime = System.currentTimeMillis()
+                if (currentTime - lastTapTime > 1000L) {
+                    tapCount = 1
+                } else {
+                    tapCount++
+                }
+                lastTapTime = currentTime
+
                 if(tapCount == 5)
                 {
                     showWindow = true
