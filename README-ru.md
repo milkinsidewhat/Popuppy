@@ -30,8 +30,10 @@
 
 <div align="center"> 
   
-### Текущее состояние (v0.1 WIP)
+### Текущее состояние (v0.1.0-alpha)
 
-<img width="360" height="540" alt="popup_demo" src="https://github.com/user-attachments/assets/1a79fb91-cb1e-44e7-b7b5-6f1265e815cc" />
+<img width="360" height="480" alt="popup_image_alpha" src="https://github.com/user-attachments/assets/27b52a49-b8e4-4055-b356-7826a359825e" />
+
+<img width="360" height="480" alt="popup_gif_alpha" src="https://github.com/user-attachments/assets/e2ad1ad9-4144-49e0-aff5-f0cd40c905a2" />
 
 </div>
