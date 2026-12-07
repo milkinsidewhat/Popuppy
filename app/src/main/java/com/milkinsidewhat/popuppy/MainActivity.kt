@@ -1,6 +1,9 @@
 package com.milkinsidewhat.popuppy
 
 import android.Manifest
+import android.R.attr.text
+import android.R.attr.title
+import android.R.id.title
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -17,18 +20,36 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -36,25 +57,48 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.milkinsidewhat.popuppy.ui.theme.PopuppyTheme
 import kotlin.contracts.contract
 
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             PopuppyTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(modifier = Modifier.fillMaxSize(), topBar = {CenterAlignedTopAppBar(title = {Text(text = buildAnnotatedString {
+                    append("Welcome to \n")
+
+                    withStyle(
+                        style = SpanStyle(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF9C27B0)
+                        )
+                    ) {
+                        append("Popuppy")
+                    }
+                    append(" Control Panel!\n")
+                },
+                    fontSize = 22.sp,
+                    color = Color(0xFF9C27B0)
+
+                )})} ) { innerPadding ->
                     Greeting(
                         name = "Android",
                         modifier = Modifier.padding(innerPadding)
+
                     )
                 }
             }
@@ -67,62 +111,201 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("MissingPermission")
 @Composable
 fun Greeting(name: String, modifier: Modifier = Modifier)
-    {
+{
+    val context = LocalContext.current
 
-        val context = LocalContext.current
+    val prefs = remember {
+        context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE)
+    }
 
-        val prefs = remember { context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE) }
+    var showWindow by remember {
+        mutableStateOf(false)
+    }
 
-        val permissssssionLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.RequestPermission(),
-            onResult = { isGranted -> }
-        )
+    var tapCount by remember {
+        mutableStateOf(0)
+    }
 
+    var lastTapTime: Int = 0
 
-        val imagePickerLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.OpenDocument(),
+    var customUri by remember {
+        mutableStateOf(prefs.getString("custom_image_uri", null))
+    }
 
-            onResult = { uri -> if (uri != null) {
+    val previewOverlay = remember {
+        PopupOverlay(context)
+    }
+
+    var hasBluetooth by remember {
+        mutableStateOf(checkBluetoothPermission(context))
+    }
+
+    var hasOverlay by remember {
+        mutableStateOf(Settings.canDrawOverlays(context))
+    }
+
+    var hasNotifications by remember {
+        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+
+    val permissssssionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            hasBluetooth = checkBluetoothPermission(context)
+            hasNotifications = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+    )
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+
+        onResult = { uri ->
+            if (uri != null) {
                 try {
                     val addPic: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     context.contentResolver.takePersistableUriPermission(uri, addPic)
-                } catch (e: Exception) {}
+                } catch (e: Exception) {
+                }
 
                 prefs.edit().putString("custom_image_uri", uri.toString()).apply()
+                customUri = uri.toString()
 
-                }
             }
-        )
+        }
+    )
 
+    LifecycleResumeEffect(Unit) {
+        hasBluetooth = checkBluetoothPermission(context)
+        hasOverlay = Settings.canDrawOverlays(context)
+        hasNotifications = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
 
-
-
-
-
-        Column(modifier = modifier)
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    )
+    {
+        // карточка с запуском и тестом попапаапапапапа
+        ElevatedCard(modifier = Modifier.fillMaxWidth())
         {
 
-            Text(text = buildAnnotatedString {
-                append("Welcome to \n")
-
-                withStyle(
-                    style = SpanStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF9C27B0)
-                    )
-                ) {
-                    append("Popuppy")
-                }
-                append(" Control Panel!\n")
-            },
-                fontSize = 25.sp,
-                color = Color(0xFF9C27B0)
-
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             )
+            {
 
-            Button(
-                onClick = {
+                Text("Service & Preview", style = MaterialTheme.typography.titleMedium)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp))
+                {
+
+                    // кнопка запуска сервиса + ранняя проверка на разрешения - иначе падение по java.lang.SecurityException
+                    Button(
+                        onClick = {
+                            val intent = Intent(context, PopupService::class.java)
+                            val bluetoothAdapter =
+                                context.getSystemService(BluetoothManager::class.java)?.adapter
+
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.BLUETOOTH_CONNECT
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                permissssssionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                            } else if (!Settings.canDrawOverlays(context)) {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(intent)
+                            } else if (bluetoothAdapter?.isEnabled != true) {
+                                val intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                                context.startActivity(intent)
+                            } else {
+                                ContextCompat.startForegroundService(context, intent)
+                            }
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
+                    ) { Text("Start Service") }
+
+                    OutlinedButton(
+                        onClick = {
+
+                            context.stopService(Intent(context, PopupService::class.java))
+
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
+                    ) { Text("Stop Service") }
+
+                    // yaskoroyobudam
+
+                }
+                FilledTonalButton(
+                    onClick = {
+                        if (!hasOverlay) {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            context.startActivity(intent)
+                        } else {
+                            previewOverlay.show("Your Device Name", "Battery: 85%")
+                        }
+                    }, modifier = Modifier.fillMaxWidth()
+                ) { Text("Test Popup") }
+            }
+        }
+
+        // попап настройкаитд
+        OutlinedCard(modifier = Modifier.fillMaxWidth())
+        {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            )
+            {
+                Text("Popup Appearance", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text =
+                        if (customUri != null) {
+                            "Custom Image / GIF is active"
+                        } else "Using default headphones icon",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp))
+                {
+                    FilledTonalButton(
+                        onClick = {
+                            imagePickerLauncher.launch(arrayOf("image/*"))
+                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
+                    ) { Text("Choose Custom\nImage / GIF") }
+
+                    OutlinedButton(
+                        onClick = {
+                            prefs.edit().remove("custom_image_uri").apply(); customUri = null
+                        }, enabled = customUri != null, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
+                    ) { Text("Reset\nto Default") }
+                }
+            }
+        }
+
+        // выдача разрешереееен
+        OutlinedCard(modifier = Modifier.fillMaxWidth())
+        {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            )
+            {
+                Text("Permissions", style = MaterialTheme.typography.titleMedium)
+
+                PermissionRow(
+                    title = "Bluetooth",
+                    isGranted = hasBluetooth
+                ) {
                     if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                     {
                         permissssssionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
@@ -131,82 +314,117 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                     {
                         permissssssionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                     }
-
-
-                },
-                enabled = true
-            ) { Text("Give Bluetooth Permission") }
-
-            Button(
-                onClick = {
-                    imagePickerLauncher.launch(arrayOf("image/*"))
                 }
-            ) {Text("Choose Custom Image / GIF")}
 
-            Button(
-                onClick = {
-                    prefs.edit().remove("custom_image_uri").apply()
-                }
-            ) {Text("Reset Icon to Default")}
-
-            Button(
-                onClick = {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                PermissionRow(
+                    title = "Always on Top",
+                    isGranted = hasOverlay
+                ) {
+                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:${context.packageName}"))
-                        context.startActivity(intent)
-                },
-            ) { Text("Turn On Always on top") }
-
-            Button(
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
-                    permissssssionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    context.startActivity(intent)
                 }
-                    else if(!NotificationManagerCompat.from(context).areNotificationsEnabled())
+
+                PermissionRow(
+                    title = "Notifications",
+                    isGranted = hasNotifications,
+                    isOptional = true
+                ) {
+                    if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     {
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            context.startActivity(intent)
+                        permissssssionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                },
-            ) { Text("Give Notification Permission") }
-
-            // кнопка запуска сервиса + ранняя проверка на разрешения - иначе падение по java.lang.SecurityException
-            Button(
-                onClick = {
-                    val intent = Intent(context, PopupService::class.java)
-                    val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter
-
-                    if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ContextCompat.checkSelfPermission(context,
-                            Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
-                    {
-                        permissssssionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-                    }
-
-                    else if(!Settings.canDrawOverlays(context))
-                    {
-                        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}"))
-                        context.startActivity(intent)
-                    }
-
-                    else if(bluetoothAdapter?.isEnabled != true)
-                    {
-                        val intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-                        context.startActivity(intent)
-                    }
-
                     else
                     {
-                        ContextCompat.startForegroundService(context, intent)
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        context.startActivity(intent)
                     }
                 }
-            ) { Text("Start Foreground Service") }
+            }
+        }
+        Text(
+            text="v0.1.0-αlpha",
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null )
+            {
+                tapCount++
+                if(tapCount == 5)
+                {
+                    showWindow = true
+                    tapCount = 0
+                }
+            }
+        )
 
-            Text(text="v0.1.0-αlpha")
+        if(showWindow) {
+            AlertDialog(
+                onDismissRequest = { showWindow = false},
+                confirmButton = {
+                    TextButton(onClick = { showWindow = false}){
+                        Text("Okay..?")}
+                },
+                text = { Text("0nce was 399") }
+            )
         }
     }
+}
+
+
+
+
+@Composable
+private fun PermissionRow(title: String, isGranted: Boolean, isOptional: Boolean = false, onClick: () -> Unit)
+{
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically)
+    {
+        Column(modifier = Modifier.weight(1f))
+        {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+
+            Text(
+                text = when {
+                    isGranted -> ""; isOptional -> "Optional";
+                    else -> "Required"
+                }
+            )
+
+        }
+
+        if (isGranted) {
+            Text(
+                "Granted",
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium
+            )
+        } else {
+            FilledTonalButton(
+                onClick = onClick
+            ) { Text("Grant") }
+        }
+
+    }
+}
+
+
+private fun checkBluetoothPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.BLUETOOTH_CONNECT
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+}
 
 @Preview(showBackground = true)
 @Composable

@@ -17,6 +17,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -40,29 +41,25 @@ class PopupService : Service()
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
                     BluetoothDevice::class.java)
                 //deviceInfo = "${device?.name} (${device?.address})"
+                // проверка было ли сопряжено когда-то устройство, если да, вылезает попап, если нет - null
+                if (device?.bondState == BluetoothDevice.BOND_BONDED) {
 
-                val title = if (device?.name?.contains("JBL", ignoreCase = true) == true)
-                {
-                    Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
-                    "${device?.name}"
+                    val title = if (device?.name?.contains("JBL", ignoreCase = true) == true) {
+                        Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
+                        "${device?.name}"
+                    } else if (device?.name?.contains("Sony", ignoreCase = true) == true) {
+                        Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
+                        "${device?.name}"
+                    } else {
+                        Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
+                        "Unknown brand: (${device?.name})"
+                    }
+
+                    val level = getBatteryLevel(device)
+                    val batteryText = if (level >= 0) "Battery: $level%" else "Connected"
+
+                    popupOverlay.show(title, batteryText)
                 }
-
-                else if (device?.name?.contains("Sony", ignoreCase = true) == true)
-                {
-                    Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
-                    "${device?.name}"
-                }
-
-                else
-                {
-                    Log.d("POPUP_SERVICE","*Random kid:* ${device?.name}")
-                    "Unknown brand: (${device?.name})"
-                }
-
-                val level = getBatteryLevel(device)
-                val batteryText = if (level >= 0) "Battery: $level%" else "Connected"
-
-                popupOverlay.show(title, batteryText)
             }
 
             //при отключении
@@ -86,6 +83,7 @@ class PopupService : Service()
             }
         }
     }
+
 
 
     override fun onCreate()
