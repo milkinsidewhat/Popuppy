@@ -40,17 +40,20 @@ class PopupService : Service()
                     BluetoothDevice::class.java)
                 //deviceInfo = "${device?.name} (${device?.address})"
 
-                if(device?.name?.contains("JBL", ignoreCase = true) == true)
+                val title = if (device?.name?.contains("JBL", ignoreCase = true) == true)
                 {
                     Log.d("POPUP_SERVICE", "Brand detected: JBL (${device?.name})")
-                    popupOverlay.show("Brand detected: JBL (${device?.name})")
-                }
-
-                else
+                    "Brand detected: JBL (${device?.name})"
+                } else
                 {
                     Log.d("POPUP_SERVICE","*Random kid:* ${device?.name}")
-                    popupOverlay.show("*Random kid:* (${device?.name})")
+                    "*Random kid:* (${device?.name})"
                 }
+
+                val level = getBatteryLevel(device)
+                val batteryText = if (level >= 0) "Battery $level%" else "Connected"
+
+                popupOverlay.show(title, batteryText)
             }
 
             else if(intent?.action == BluetoothDevice.ACTION_ACL_DISCONNECTED)
@@ -59,6 +62,25 @@ class PopupService : Service()
                     BluetoothDevice::class.java)
                 Log.d("POPUP_SERVICE", "Device disconnected ${device?.name}")
                 popupOverlay.hide()
+            }
+
+            else if (intent?.action == "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED")
+            {
+                val device = IntentCompat.getParcelableExtra(
+                    intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
+                )
+                val level = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
+
+                if (level >= 0) {
+                    val title = if (device?.name?.contains("JBL", ignoreCase = true) == true) {
+                        Log.d("POPUP_SERVICE", "Brand detected: JBL (${device?.name})")
+                        "Brand detected: JBL (${device?.name})"
+                    } else {
+                        Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
+                        "*Random kid:* (${device?.name})"
+                    }
+                    popupOverlay.show(title, "Battery: $level%")
+                }
             }
         }
     }
@@ -69,6 +91,7 @@ class PopupService : Service()
         popupOverlay = PopupOverlay(this)
         val filter = IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED)
         filter.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+        filter.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED")
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
@@ -79,6 +102,16 @@ class PopupService : Service()
     }
     override fun onBind(intent: Intent?): IBinder? {
         return null
+    }
+
+    private fun getBatteryLevel(device: BluetoothDevice?): Int {
+        if (device == null) return -1
+        return try {
+            val method = device.javaClass.getMethod("getBatteryLevel")
+            method.invoke(device) as? Int ?: -1
+        } catch (e: Exception) {
+            -1
+        }
     }
 
     override fun onStartCommand(

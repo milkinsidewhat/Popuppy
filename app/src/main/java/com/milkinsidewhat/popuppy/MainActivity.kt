@@ -126,8 +126,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 }
                     else if(!NotificationManagerCompat.from(context).areNotificationsEnabled())
                     {
-                        val intent = Intent(
-                            Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                             context.startActivity(intent)
                     }
