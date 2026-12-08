@@ -2,12 +2,16 @@
   
 # Popuppy
 
-**P**ocket **O**pen **P**op-**U**p **P**rogram for **P**eripherals and **Y**ou
+**P**ocket **O**pen **P**op-**U**p **P**rogram for **P**eripherals and **Y**ou 
+
+[![Language](https://img.shields.io/badge/Language-Pure_Kotlin-7F52FF?logo=kotlin)](https://kotlinlang.org)
+![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
+![License](https://img.shields.io/badge/License-GNU/GPLv3-blue)
+[![Latest release](https://img.shields.io/github/v/release/milkinsidewhat/Popuppy)](https://github.com/milkinsidewhat/Popuppy/releases)
 
 [English](README.md) | **Русский**
 
 </div>
-
 
 ## Особенности
 
