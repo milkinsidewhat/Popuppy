@@ -8,6 +8,7 @@
 ![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![License](https://img.shields.io/badge/License-GNU/GPLv3-blue)
 [![Latest release](https://img.shields.io/github/v/release/milkinsidewhat/Popuppy)](https://github.com/milkinsidewhat/Popuppy/releases)
+[![Get it on Obtainium](https://img.shields.io/badge/Get_it_on-Obtainium-673AB7?logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.milkinsidewhat.popuppy%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmilkinsidewhat%2FPopuppy%22%2C%22author%22%3A%22milkinsidewhat%22%2C%22name%22%3A%22Popuppy%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)
 
 **English** | [Русский](README-ru.md)
 
@@ -35,11 +36,21 @@
 
 <div align="center"> 
   
-### Current state (v0.2.0-alpha)
+### Current state (v0.3.0-beta)
+<table>
+  <tr>
+    <td align="center"><b>Bottom</b></td>
+    <td align="center"><b>Center</b></td>
+    <td align="center"><b>Top</b></td>
+  </tr>
+  <tr>
+    <td><img width="250" alt="Bottom position" src="https://github.com/user-attachments/assets/eed32fc9-fb7f-4a47-b349-a44164e1223c" /></td>
+    <td><img width="250" alt="Center position" src="https://github.com/user-attachments/assets/e7c75096-59d8-493b-9d98-c179cb32d1e9" /></td>
+    <td><img width="250" alt="Up position" src="https://github.com/user-attachments/assets/358e9ba7-a3e0-472a-8726-3517d17cf431" /></td>
+  </tr>
+</table>
 
-<img width="360" height="480" alt="popup_image_alpha" src="https://github.com/user-attachments/assets/cc75758a-6bb4-4c56-92cb-7d2f117ba78d" />
 
-<img width="360" height="480" alt="popup_gif_alpha" src="https://github.com/user-attachments/assets/d4d8f566-7dc5-471d-b472-223a3f4b8f18" />
 
 
 </div>
