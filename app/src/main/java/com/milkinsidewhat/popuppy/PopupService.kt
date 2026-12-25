@@ -55,13 +55,9 @@ class PopupService : Service()
                                 Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
                                 "${device?.name}"
                             }
-                        device?.name?.contains("Sony", ignoreCase = true) == true -> {
-                                Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
-                                "${device?.name}"
-                            }
                         else -> {
                                 Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
-                                "Unknown brand: (${device?.name})"
+                                "${device?.name ?: "Bluetooth Device"}"
                             }
                     }
 

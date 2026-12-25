@@ -1,6 +1,8 @@
 package com.milkinsidewhat.popuppy
 
 import android.Manifest
+import android.R.attr.icon
+import android.R.attr.onClick
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -25,35 +27,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -65,9 +72,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.milkinsidewhat.popuppy.ui.theme.PopuppyTheme
-import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 
 class MainActivity : ComponentActivity() {
@@ -77,45 +85,114 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PopuppyTheme {
-                Scaffold(modifier = Modifier.fillMaxSize(), topBar = {CenterAlignedTopAppBar(title = {Text(text = buildAnnotatedString {
-                    append("\n")
-                    append("Welcome to \n")
 
-                    withStyle(
-                        style = SpanStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF9C27B0)
-                        )
-                    ) {
-                        append("Popuppy")
-                    }
-                    append(" Control Panel!\n")
-                },
-                    fontSize = 22.sp,
-                    color = Color(0xFF9C27B0)
+                val pagerState = rememberPagerState(pageCount = { 3 })
 
-                )})} ) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                val coroutineScope = rememberCoroutineScope()
+
+                val context = LocalContext.current
+
+                val prefs =
+                    remember { context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE) }
+
+                var hasBluetooth by remember {
+                    mutableStateOf(checkBluetoothPermission(context))
+                }
+
+                LifecycleResumeEffect(Unit)
+                {
+                    hasBluetooth = checkBluetoothPermission(context)
+                    onPauseOrDispose {}
+                }
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(), topBar = {
+                        CenterAlignedTopAppBar(title = {
+                            Text(
+                                text = buildAnnotatedString
+                                {
+
+
+                                    append("\n")
+                                    append("Welcome to \n")
+
+                                    withStyle(
+                                        style = SpanStyle(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF9C27B0)
+                                        )
+                                    ) {
+                                        append("Popuppy")
+                                    }
+                                    append(" Control Panel!\n")
+
+
+                                },
+                                fontSize = 22.sp,
+                                color = Color(0xFF9C27B0)
+                            )
+                        })
+                    },
+
+                    bottomBar = {
+                            NavigationBar{
+                                NavigationBarItem(
+                                    selected = pagerState.currentPage == 0,
+                                    onClick =
+                                    { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
+                                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                                    label = { Text("Home") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = pagerState.currentPage == 1,
+                                    onClick =
+                                    { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
+                                    icon =
+                                    { Icon(Icons.Default.Edit, contentDescription = "Appearance") },
+                                    label = { Text("Appearance") }
+                                )
+
+                                NavigationBarItem(
+                                    selected = pagerState.currentPage == 2,
+                                    onClick =
+                                    { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Devices") },
+                                label = { Text("Devices") }
+                                )
+                            }
+                        }
+
+                ) { innerPadding -> HorizontalPager(
+                        state = pagerState,
                         modifier = Modifier.padding(innerPadding)
-
                     )
+                    { page ->
+                        when (page) {
+
+                            0 -> HomeTab(name = "Android")
+
+                            1 -> AppearanceTab(prefs = prefs)
+
+                            2 -> DevicesTab(
+                                prefs = prefs,
+                                hasBluetooth = hasBluetooth
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-
 //Этот кусок текста отвечает за UI (User Interface, грубо говоря Пользовательский Интерфейс... ну ты понял)
 @SuppressLint("MissingPermission")
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier)
+fun HomeTab(name: String, modifier: Modifier = Modifier)
 {
     val context = LocalContext.current
-
-    val clipboardManager = LocalClipboardManager.current
 
     val prefs = remember {
         context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE)
@@ -131,14 +208,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
 
     var lastTapTime by remember {
         mutableStateOf(0L)
-    }
-
-    var customUri by remember {
-        mutableStateOf(prefs.getString("custom_image_uri", null))
-    }
-
-    var popupDurationSec by remember {
-        mutableStateOf(prefs.getInt("popup_duration_sec", 6))
     }
 
     val previewOverlay = remember {
@@ -157,44 +226,11 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
-    var ignoredDevices by remember {
-        mutableStateOf(prefs.getStringSet("ignored_devices", emptySet()) ?: emptySet())
-    }
-
-    val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter
-
-    val bondedDevices = if (hasBluetooth == true)
-    {
-        bluetoothAdapter?.bondedDevices?.toList() ?: emptyList()
-    }
-    else
-    {
-        emptyList()
-    }
-
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
             hasBluetooth = checkBluetoothPermission(context)
             hasNotifications = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        }
-    )
-
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-
-        onResult = { uri ->
-            if (uri != null) {
-                try {
-                    val addPic: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    context.contentResolver.takePersistableUriPermission(uri, addPic)
-                } catch (e: SecurityException) {
-                }
-
-                prefs.edit().putString("custom_image_uri", uri.toString()).apply()
-                customUri = uri.toString()
-
-            }
         }
     )
 
@@ -206,13 +242,18 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
     }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     )
     {
         // карточка с запуском и тестом попапаапапапапа
-        ElevatedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
+        ElevatedCard(modifier = Modifier
+            .widthIn(max = 600.dp)
+            .fillMaxWidth())
         {
 
             Column(
@@ -278,52 +319,12 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
             }
         }
 
-        // попап настройкаитд
-        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
-        {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            )
-            {
-                Text("Popup Appearance", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text =
-                        if (customUri != null) {
-                            "Custom Image / GIF is active"
-                        } else "Using default headphones icon",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp))
-                {
-                    FilledTonalButton(
-                        onClick = {
-                            imagePickerLauncher.launch(arrayOf("image/*"))
-                        }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
-                    ) { Text("Choose Custom\nImage / GIF") }
-
-                    OutlinedButton(
-                        onClick = {
-                            prefs.edit().remove("custom_image_uri").apply(); customUri = null
-                        }, enabled = customUri != null, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
-                    ) { Text("Reset\nto Default") }
-                }
-                Text("Display duration: $popupDurationSec sec", style = MaterialTheme.typography.bodyMedium)
-                Slider(
-                    value = popupDurationSec.toFloat(),
-                    onValueChange = { newValue ->
-                        val sec = newValue.roundToInt()
-                        popupDurationSec = sec
-                        prefs.edit().putInt("popup_duration_sec", sec).apply() },
-                    valueRange = 2f..10f,
-                    steps = 7
-                )
-            }
-        }
+        // попап настройкаитд БЫЛА РАНЬШЕ да всплыла ну блин
 
         // выдача разрешереееен
-        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
+        OutlinedCard(modifier = Modifier
+            .widthIn(max = 600.dp)
+            .fillMaxWidth())
         {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -375,86 +376,32 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
             }
         }
 
-        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
-        {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            )
-            {
-                Text("Devices", style = MaterialTheme.typography.titleMedium)
 
-                if (bondedDevices.isEmpty()) {
-                    Text(
-                        "No paired Bluetooth devices found",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                else {
-                    bondedDevices.forEach{
-                        device -> val isEnabled = !ignoredDevices.contains(device.address)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        )
-                        {
-                            // Text(text = device.name ?: device.address)
-
-                            Column(modifier = Modifier.weight(1f))
-                            {
-                                Text(text = device.name ?: device.address)
-
-                                Text(
-                                    text = device.address,
-                                    fontSize = 10.sp,
-                                    color = Color.Gray,
-                                    modifier = Modifier
-                                        .clickable { clipboardManager.setText(AnnotatedString(device.address)) }
-                                )
-                            }
-
-
-
-                            Switch(
-                                checked = isEnabled,
-                                onCheckedChange = { checked ->
-                                    val updated = ignoredDevices.toMutableSet()
-                                    if (checked) updated.remove(device.address) else updated.add(device.address)
-                                    ignoredDevices = updated
-                                    prefs.edit().putStringSet("ignored_devices", updated).apply()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        //девайси тут были ну тоже в воду ушли короче в молоко
 
         Text(
-            text="v0.2.0-αlphα",
+            text="v0.3.0-βeta",
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null )
-            {
-                val currentTime = System.currentTimeMillis()
-                if (currentTime - lastTapTime > 1000L) {
-                    tapCount = 1
-                } else {
-                    tapCount++
-                }
-                lastTapTime = currentTime
-
-                if(tapCount == 5)
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                )
                 {
-                    showWindow = true
-                    tapCount = 0
+                    val currentTime = System.currentTimeMillis()
+                    if (currentTime - lastTapTime > 1000L) {
+                        tapCount = 1
+                    } else {
+                        tapCount++
+                    }
+                    lastTapTime = currentTime
+
+                    if (tapCount == 5) {
+                        showWindow = true
+                        tapCount = 0
+                    }
                 }
-            }
         )
 
         if(showWindow) {
@@ -462,9 +409,9 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 onDismissRequest = { showWindow = false},
                 confirmButton = {
                     TextButton(onClick = { showWindow = false}){
-                        Text("Okay..?")}
+                        Text("yay we have beta now")}
                 },
-                text = { Text("0nce was 399") }
+                text = { Text("once was 42 eggs") }
             )
         }
     }
@@ -521,6 +468,6 @@ private fun checkBluetoothPermission(context: Context): Boolean {
 @Composable
 fun GreetingPreview() {
     PopuppyTheme {
-        Greeting("Android")
+        HomeTab("Android")
     }
 }

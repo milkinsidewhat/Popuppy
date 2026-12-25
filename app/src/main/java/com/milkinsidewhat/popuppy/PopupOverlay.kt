@@ -37,6 +37,21 @@ class PopupOverlay(private val context: Context)
     @SuppressLint("ThreadConstraint")
     fun show(deviceName: String, batteryText: String = "Connected")
     {
+
+        val prefs = context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE)
+
+        val savedImageSizeDp = prefs.getInt("image_size_dp", 100)
+
+        val savedCardWidthPercent = prefs.getInt("card_width_percent", 85)
+
+        val savedCornerRadiusDp = prefs.getInt("corner_radius_dp", 24)
+
+        val savedPopupPosition = prefs.getInt("popup_position", 0)
+
+        val savedNamePos = prefs.getInt("name_pos_int", 1)
+
+        val savedBattPos = prefs.getInt("batt_pos_int", 1)
+
         if(!Settings.canDrawOverlays(context))
         {
             return
@@ -47,11 +62,11 @@ class PopupOverlay(private val context: Context)
             removeImmediately()
         }
 
-        val savedUriString = context.getSharedPreferences("popuppy_prefs",
-            Context.MODE_PRIVATE).getString("custom_image_uri", null)
+        val savedUriString = prefs.getString("custom_image_uri", null)
 
-        val savedDurationSec = context.getSharedPreferences("popuppy_prefs",
-            Context.MODE_PRIVATE).getInt("popup_duration_sec", 6)
+        val savedDurationSec = prefs.getInt("popup_duration_sec", 6)
+
+        val density = context.resources.displayMetrics.density
 
         val cardLayout = LinearLayout(context).apply{
             orientation = LinearLayout.VERTICAL
@@ -59,7 +74,7 @@ class PopupOverlay(private val context: Context)
             setPadding(64, 48, 64, 48)
             background = GradientDrawable().apply{
                 setColor(Color.parseColor("#EE1E1E1E"))
-                cornerRadius = 56f
+                cornerRadius = savedCornerRadiusDp * density
             }
             setOnClickListener { hide() }
         }
@@ -67,7 +82,8 @@ class PopupOverlay(private val context: Context)
         val iconView = ImageView(context).apply{
             //setImageResource(R.drawable.ic_headphones)
             //setColorFilter(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(220, 220)
+            val imageSizePx = (savedImageSizeDp * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(imageSizePx, imageSizePx)
             scaleType = ImageView.ScaleType.FIT_CENTER
             var customLoaded = false
             if(savedUriString != null)
@@ -112,12 +128,36 @@ class PopupOverlay(private val context: Context)
             setTextColor(Color.WHITE)
             setTypeface(null, Typeface.BOLD)
             setPadding(0, 24, 0, 8)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = when (savedNamePos) {
+
+                        0 -> Gravity.START;
+
+                        2 -> Gravity.END;
+
+                        else -> Gravity.CENTER_HORIZONTAL
+
+                    }
+            }
         }
 
         val statusView = TextView(context).apply{
             text = batteryText
             textSize = 15f
             setTextColor(Color.parseColor("#888888"))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                gravity = when (savedBattPos) {
+
+                    0 -> Gravity.START;
+
+                    2 -> Gravity.END;
+
+                    else -> Gravity.CENTER_HORIZONTAL
+
+                }
+            }
         }
         statusTextView = statusView
 
@@ -125,10 +165,10 @@ class PopupOverlay(private val context: Context)
         cardLayout.addView(titleView)
         cardLayout.addView(statusView)
 
-        val cardWidth = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
+        val cardWidth = (context.resources.displayMetrics.widthPixels * (savedCardWidthPercent / 100.0) ).toInt()
 
         val rootContainer = FrameLayout(context).apply {
-            setPadding(0, 40, 0, 100)
+            setPadding(0, 100, 0, 100)
             clipToPadding = false
         }
 
@@ -152,7 +192,14 @@ class PopupOverlay(private val context: Context)
             PixelFormat.TRANSLUCENT,
         )
 
-        params.gravity = Gravity.BOTTOM
+        params.gravity = when(savedPopupPosition)
+        {
+            2 -> Gravity.TOP
+
+            1 -> Gravity.CENTER
+
+            else -> Gravity.BOTTOM
+        }
 
         overlayView = rootContainer
         windowManager.addView(overlayView, params)
