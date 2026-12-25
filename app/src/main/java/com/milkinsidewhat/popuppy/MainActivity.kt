@@ -1,15 +1,11 @@
 package com.milkinsidewhat.popuppy
 
 import android.Manifest
-import android.R.attr.text
-import android.R.attr.title
-import android.R.id.title
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -41,13 +37,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,10 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.milkinsidewhat.popuppy.ui.theme.PopuppyTheme
-import kotlin.contracts.contract
+import kotlin.math.roundToInt
 
 
 class MainActivity : ComponentActivity() {
@@ -134,6 +129,10 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         mutableStateOf(prefs.getString("custom_image_uri", null))
     }
 
+    var popupDurationSec by remember {
+        mutableStateOf(prefs.getInt("popup_duration_sec", 6))
+    }
+
     val previewOverlay = remember {
         PopupOverlay(context)
     }
@@ -150,7 +149,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
-    val permissssssionLauncher = rememberLauncherForActivityResult(
+    val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
             hasBluetooth = checkBluetoothPermission(context)
@@ -166,7 +165,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 try {
                     val addPic: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     context.contentResolver.takePersistableUriPermission(uri, addPic)
-                } catch (e: Exception) {
+                } catch (e: SecurityException) {
                 }
 
                 prefs.edit().putString("custom_image_uri", uri.toString()).apply()
@@ -211,13 +210,11 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                             val bluetoothAdapter =
                                 context.getSystemService(BluetoothManager::class.java)?.adapter
 
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.BLUETOOTH_CONNECT
-                                ) != PackageManager.PERMISSION_GRANTED
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ContextCompat.checkSelfPermission
+                                    (context,Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
                             ) {
-                                permissssssionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-                            } else if (!Settings.canDrawOverlays(context)) {
+                                permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+                            else if (!Settings.canDrawOverlays(context)) {
                                 val intent = Intent(
                                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                     Uri.parse("package:${context.packageName}")
@@ -226,7 +223,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                             } else if (bluetoothAdapter?.isEnabled != true) {
                                 val intent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
                                 context.startActivity(intent)
-                            } else {
+                                } else {
                                 ContextCompat.startForegroundService(context, intent)
                             }
                         }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
@@ -239,8 +236,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
 
                         }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
                     ) { Text("Stop Service") }
-
-                    // yaskoroyobudam
 
                 }
                 FilledTonalButton(
@@ -290,6 +285,16 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                         }, enabled = customUri != null, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)
                     ) { Text("Reset\nto Default") }
                 }
+                Text("Display duration: $popupDurationSec sec", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = popupDurationSec.toFloat(),
+                    onValueChange = { newValue ->
+                        val sec = newValue.roundToInt()
+                        popupDurationSec = sec
+                        prefs.edit().putInt("popup_duration_sec", sec).apply() },
+                    valueRange = 2f..10f,
+                    steps = 7
+                )
             }
         }
 
@@ -310,11 +315,11 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 ) {
                     if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                     {
-                        permissssssionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                        permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                     }
                     else
                     {
-                        permissssssionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                        permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                     }
                 }
 
@@ -334,7 +339,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 ) {
                     if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     {
-                        permissssssionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     else
                     {
@@ -387,21 +392,15 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
 
 
 @Composable
-private fun PermissionRow(title: String, isGranted: Boolean, isOptional: Boolean = false, onClick: () -> Unit)
-{
+private fun PermissionRow(title: String, isGranted: Boolean, isOptional: Boolean = false, onClick: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically)
     {
         Column(modifier = Modifier.weight(1f))
         {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-
-            Text(
-                text = when {
-                    isGranted -> ""; isOptional -> "Optional";
-                    else -> "Required"
-                }
-            )
-
+            if (!isGranted) {
+                Text(text = if (isOptional) "Optional" else "Required")
+            }
         }
 
         if (isGranted) {
@@ -415,9 +414,10 @@ private fun PermissionRow(title: String, isGranted: Boolean, isOptional: Boolean
                 onClick = onClick
             ) { Text("Grant") }
         }
-
     }
 }
+
+
 
 
 private fun checkBluetoothPermission(context: Context): Boolean {

@@ -1,9 +1,7 @@
 package com.milkinsidewhat.popuppy
 
 import android.Manifest
-import android.Manifest.permission
 import android.annotation.SuppressLint
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -17,9 +15,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 
@@ -27,6 +23,8 @@ class PopupService : Service()
 {
 
     private lateinit var popupOverlay: PopupOverlay
+
+    private var activeDeviceAddress: String? = null
     val receiver = object : BroadcastReceiver()
     {
         @SuppressLint("MissingPermission")
@@ -44,36 +42,48 @@ class PopupService : Service()
                 // проверка было ли сопряжено когда-то устройство, если да, вылезает попап, если нет - null
                 if (device?.bondState == BluetoothDevice.BOND_BONDED) {
 
-                    val title = if (device?.name?.contains("JBL", ignoreCase = true) == true) {
-                        Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
-                        "${device?.name}"
-                    } else if (device?.name?.contains("Sony", ignoreCase = true) == true) {
-                        Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
-                        "${device?.name}"
-                    } else {
-                        Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
-                        "Unknown brand: (${device?.name})"
+                    activeDeviceAddress = device?.address
+
+                    val title =
+                        when
+                    {
+                        device?.name?.contains("JBL", ignoreCase = true) == true -> {
+                                Log.d("POPUP_SERVICE", "JBL detected: (${device?.name})")
+                                "${device?.name}"
+                            }
+                        device?.name?.contains("Sony", ignoreCase = true) == true -> {
+                                Log.d("POPUP_SERVICE", "Sony detected: (${device?.name})")
+                                "${device?.name}"
+                            }
+                        else -> {
+                                Log.d("POPUP_SERVICE", "*Random kid:* ${device?.name}")
+                                "Unknown brand: (${device?.name})"
+                            }
                     }
 
-                    val level = getBatteryLevel(device)
-                    val batteryText = if (level >= 0) "Battery: $level%" else "Connected"
+                            val level = getBatteryLevel(device)
+                            val batteryText = if (level >= 0) "Battery: $level%" else "Connected"
 
-                    popupOverlay.show(title, batteryText)
+                        popupOverlay.show(title, batteryText)
+                    }
                 }
-            }
+
 
             //при отключении
             else if(intent?.action == BluetoothDevice.ACTION_ACL_DISCONNECTED)
             {
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
                     BluetoothDevice::class.java)
+                if (device?.address == activeDeviceAddress) { activeDeviceAddress = null; popupOverlay.hide() }
                 Log.d("POPUP_SERVICE", "Device disconnected ${device?.name}")
-                popupOverlay.hide()
             }
 
             //при изменении заряда батареи без перерисовывания карточки :Ъ
             else if (intent?.action == "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED")
             {
+                val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
+                    BluetoothDevice::class.java)
+                if (device?.address != activeDeviceAddress) return
                 if (!popupOverlay.isShowing()) return
                 val level = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1)
                 if (level >= 0)
@@ -97,9 +107,9 @@ class PopupService : Service()
     }
 
     override fun onDestroy() {
-        popupOverlay.hide()
-        super.onDestroy()
         unregisterReceiver(receiver)
+        popupOverlay.removeImmediately()
+        super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? {
         return null
@@ -130,13 +140,13 @@ class PopupService : Service()
         }
 
         val channel = NotificationChannel(
-            "popup_channel", "Foreground Service Popuppy (hewwooo!!)",
+            "popup_channel", "Foreground Service Popuppy",
             NotificationManager.IMPORTANCE_LOW
         )
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val notification = NotificationCompat.Builder(this, "popup_channel")
-        .setContentTitle("Popuppy working")
-            .setContentText("Waiting for devices... i think u understand")
+        .setContentTitle("Popuppy")
+            .setContentText("Listening for Bluetooth devices, woof!")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .build()
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)

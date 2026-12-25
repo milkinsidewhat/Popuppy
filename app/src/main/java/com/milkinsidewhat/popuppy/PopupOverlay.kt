@@ -32,7 +32,7 @@ class PopupOverlay(private val context: Context)
 
     private var isHiding = false
     private val handler = Handler(Looper.getMainLooper())
-    private val hideRoonnable = Runnable { hide() }
+    private val hideRunnable = Runnable { hide() }
 
     @SuppressLint("ThreadConstraint")
     fun show(deviceName: String, batteryText: String = "Connected")
@@ -50,7 +50,10 @@ class PopupOverlay(private val context: Context)
         val savedUriString = context.getSharedPreferences("popuppy_prefs",
             Context.MODE_PRIVATE).getString("custom_image_uri", null)
 
-        val KardLazyout = LinearLayout(context).apply{
+        val savedDurationSec = context.getSharedPreferences("popuppy_prefs",
+            Context.MODE_PRIVATE).getInt("popup_duration_sec", 6)
+
+        val cardLayout = LinearLayout(context).apply{
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(64, 48, 64, 48)
@@ -61,7 +64,7 @@ class PopupOverlay(private val context: Context)
             setOnClickListener { hide() }
         }
 
-        val Ic0nV1ew = ImageView(context).apply{
+        val iconView = ImageView(context).apply{
             //setImageResource(R.drawable.ic_headphones)
             //setColorFilter(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(220, 220)
@@ -103,7 +106,7 @@ class PopupOverlay(private val context: Context)
             }
         }
 
-        val T1tleView = TextView(context).apply{
+        val titleView = TextView(context).apply{
             text = deviceName
             textSize = 20f
             setTextColor(Color.WHITE)
@@ -111,31 +114,31 @@ class PopupOverlay(private val context: Context)
             setPadding(0, 24, 0, 8)
         }
 
-        val StootusV1ew = TextView(context).apply{
+        val statusView = TextView(context).apply{
             text = batteryText
             textSize = 15f
             setTextColor(Color.parseColor("#888888"))
         }
-        statusTextView = StootusV1ew
+        statusTextView = statusView
 
-        KardLazyout.addView(Ic0nV1ew)
-        KardLazyout.addView(T1tleView)
-        KardLazyout.addView(StootusV1ew)
+        cardLayout.addView(iconView)
+        cardLayout.addView(titleView)
+        cardLayout.addView(statusView)
 
-        val KardWidth = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
+        val cardWidth = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
 
         val rootContainer = FrameLayout(context).apply {
             setPadding(0, 40, 0, 100)
             clipToPadding = false
         }
 
-        KardLazyout.translationY = 120f
-        KardLazyout.alpha = 0f
+        cardLayout.translationY = 120f
+        cardLayout.alpha = 0f
 
         rootContainer.addView(
-            KardLazyout,
+            cardLayout,
             FrameLayout.LayoutParams(
-                KardWidth,
+                cardWidth,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL
             )
@@ -154,18 +157,18 @@ class PopupOverlay(private val context: Context)
         overlayView = rootContainer
         windowManager.addView(overlayView, params)
 
-        KardLazyout.animate()
+        cardLayout.animate()
             .translationY(0f)
             .alpha(1f)
             .setDuration(300)
             .setInterpolator(DecelerateInterpolator())
             .start()
 
-        handler.postDelayed(hideRoonnable, 6000)
+        handler.postDelayed(hideRunnable, savedDurationSec * 1000L)
     }
 
     fun hide() {
-        handler.removeCallbacks(hideRoonnable)
+        handler.removeCallbacks(hideRunnable)
         val root = overlayView as? FrameLayout ?: return
         if (isHiding) return
         isHiding = true
@@ -197,9 +200,9 @@ class PopupOverlay(private val context: Context)
         statusTextView?.text = batteryText
     }
 
-    private fun removeImmediately()
+    fun removeImmediately()
     {
-        handler.removeCallbacks(hideRoonnable)
+        handler.removeCallbacks(hideRunnable)
         overlayView?.let { view ->
             windowManager.removeView(view)
             overlayView = null
