@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,7 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -73,6 +78,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             PopuppyTheme {
                 Scaffold(modifier = Modifier.fillMaxSize(), topBar = {CenterAlignedTopAppBar(title = {Text(text = buildAnnotatedString {
+                    append("\n")
                     append("Welcome to \n")
 
                     withStyle(
@@ -108,6 +114,8 @@ class MainActivity : ComponentActivity() {
 fun Greeting(name: String, modifier: Modifier = Modifier)
 {
     val context = LocalContext.current
+
+    val clipboardManager = LocalClipboardManager.current
 
     val prefs = remember {
         context.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE)
@@ -149,6 +157,21 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
+    var ignoredDevices by remember {
+        mutableStateOf(prefs.getStringSet("ignored_devices", emptySet()) ?: emptySet())
+    }
+
+    val bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+
+    val bondedDevices = if (hasBluetooth == true)
+    {
+        bluetoothAdapter?.bondedDevices?.toList() ?: emptyList()
+    }
+    else
+    {
+        emptyList()
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
@@ -184,17 +207,18 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     )
     {
         // карточка с запуском и тестом попапаапапапапа
-        ElevatedCard(modifier = Modifier.fillMaxWidth())
+        ElevatedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
         {
 
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
             )
             {
 
@@ -255,7 +279,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         }
 
         // попап настройкаитд
-        OutlinedCard(modifier = Modifier.fillMaxWidth())
+        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
         {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -299,7 +323,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
         }
 
         // выдача разрешереееен
-        OutlinedCard(modifier = Modifier.fillMaxWidth())
+        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
         {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -350,8 +374,66 @@ fun Greeting(name: String, modifier: Modifier = Modifier)
                 }
             }
         }
+
+        OutlinedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth())
+        {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            )
+            {
+                Text("Devices", style = MaterialTheme.typography.titleMedium)
+
+                if (bondedDevices.isEmpty()) {
+                    Text(
+                        "No paired Bluetooth devices found",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                else {
+                    bondedDevices.forEach{
+                        device -> val isEnabled = !ignoredDevices.contains(device.address)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        )
+                        {
+                            // Text(text = device.name ?: device.address)
+
+                            Column(modifier = Modifier.weight(1f))
+                            {
+                                Text(text = device.name ?: device.address)
+
+                                Text(
+                                    text = device.address,
+                                    fontSize = 10.sp,
+                                    color = Color.Gray,
+                                    modifier = Modifier
+                                        .clickable { clipboardManager.setText(AnnotatedString(device.address)) }
+                                )
+                            }
+
+
+
+                            Switch(
+                                checked = isEnabled,
+                                onCheckedChange = { checked ->
+                                    val updated = ignoredDevices.toMutableSet()
+                                    if (checked) updated.remove(device.address) else updated.add(device.address)
+                                    ignoredDevices = updated
+                                    prefs.edit().putStringSet("ignored_devices", updated).apply()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         Text(
-            text="v0.1.0-αlpha",
+            text="v0.2.0-αlphα",
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

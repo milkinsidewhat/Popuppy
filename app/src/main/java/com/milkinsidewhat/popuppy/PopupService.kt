@@ -38,6 +38,10 @@ class PopupService : Service()
             {
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE,
                     BluetoothDevice::class.java)
+
+                val ignoredDevices = this@PopupService.getSharedPreferences("popuppy_prefs", Context.MODE_PRIVATE).getStringSet("ignored_devices", emptySet())
+
+                if (ignoredDevices?.contains(device?.address) == true) return
                 //deviceInfo = "${device?.name} (${device?.address})"
                 // проверка было ли сопряжено когда-то устройство, если да, вылезает попап, если нет - null
                 if (device?.bondState == BluetoothDevice.BOND_BONDED) {
