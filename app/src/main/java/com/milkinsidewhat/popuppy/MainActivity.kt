@@ -1,8 +1,6 @@
 package com.milkinsidewhat.popuppy
 
 import android.Manifest
-import android.R.attr.icon
-import android.R.attr.onClick
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -72,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.milkinsidewhat.popuppy.ui.theme.PopuppyTheme
 import kotlinx.coroutines.launch
@@ -471,3 +468,13 @@ fun GreetingPreview() {
         HomeTab("Android")
     }
 }
+
+
+// TODO индивидуальные картинки гифки названия для каждого устройстваоотдельно
+//  динамические цвета материяль йью для попапа и темы
+//  виброотклик у попапа
+//  повтороение большинства фич попап анусинг
+//  лого но зависит не отменя очень жду
+//  умный контекст и считывание не в фул скрине ли щас юзер (шоби не выводить попап а то хули)
+//  если уши твсто рездальный заряд ушей и кейса (а то хули)
+//

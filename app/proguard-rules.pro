@@ -1,0 +1,3 @@
+-keep class kotlin.** { *; }
+-keep class androidx.startup.** { *; }
+-keep class androidx.lifecycle.** { *; }
